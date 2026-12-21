@@ -55,7 +55,7 @@ primary=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="pub"{getline; pr
 # 2. Signed release file
 fetch "$BASE/dists/stable/InRelease" "$tmp/InRelease"
 gpg --batch --status-fd 3 --output "$tmp/Release" --decrypt "$tmp/InRelease" \
-  3>"$tmp/status" 2>/dev/null || die "InRelease signature check failed. Stopping."
+  3>"$tmp/status" 2>"$tmp/gpg.err" || { cat "$tmp/gpg.err" "$tmp/status" >&2; die "InRelease signature check failed. Stopping."; }
 grep -q "^\[GNUPG:\] GOODSIG" "$tmp/status" || die "InRelease is not correctly signed. Stopping."
 signer=$(awk '$2=="VALIDSIG"{print $NF}' "$tmp/status" | tail -n1)
 echo "$fprs" | grep -qx "$signer" || die "InRelease signed by unexpected key $signer. Stopping."
