@@ -1,0 +1,23 @@
+# Runs the offline packaging tests (fake .deb, fake signed repo) on every
+# push and pull request.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: |
+          mkdir -p /src && cp -r "$GITHUB_WORKSPACE"/. /src/
+          bash /src/tests/run-tests.sh

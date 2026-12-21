@@ -1,0 +1,96 @@
+# Checks Anthropic's apt repository for a new Claude Desktop version every
+# 6 hours. When there is one, it updates the PKGBUILD, test-builds the real
+# package, and opens a pull request. It never merges anything: you review
+# and merge the PR yourself.
+#
+# One-time setting needed: Settings > Actions > General > Workflow
+# permissions > tick "Allow GitHub Actions to create and approve pull requests".
+name: Check for a new Claude Desktop version
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: check-update
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git github-cli namcap
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare a normal user for makepkg
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          useradd -m builder
+          chown -R builder: "$GITHUB_WORKSPACE"
+
+      - name: Look for a new version (signature-checked)
+        id: upd
+        run: |
+          out=$(mktemp); chmod 666 "$out"
+          su builder -c "cd '$GITHUB_WORKSPACE' && GITHUB_OUTPUT='$out' ./update.sh"
+          cat "$out" >> "$GITHUB_OUTPUT"
+
+      - name: Stop if a PR for this version already exists
+        if: steps.upd.outputs.changed == 'true'
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="update-${{ steps.upd.outputs.version }}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Branch $branch already exists; nothing to do."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test-build the real package
+        if: steps.upd.outputs.changed == 'true' && steps.exists.outputs.skip == 'false'
+        run: |
+          su builder -c "cd '$GITHUB_WORKSPACE' && makepkg -f --nodeps --noconfirm"
+          namcap "$GITHUB_WORKSPACE"/claude-desktop-arch-*.pkg.tar.* | tee namcap.txt || true
+
+      - name: Open a pull request
+        if: steps.upd.outputs.changed == 'true' && steps.exists.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.upd.outputs.version }}
+          DEPS_CHANGED: ${{ steps.upd.outputs.deps_changed }}
+        run: |
+          branch="update-$VERSION"
+          git config user.name "Zohaib Baig"
+          git config user.email "186391503+Zohaib8090@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add PKGBUILD .SRCINFO upstream-depends.txt
+          git commit -m "Update Claude Desktop to $VERSION"
+          git push origin "$branch"
+          {
+            echo "Anthropic published Claude Desktop $VERSION in their apt repository."
+            echo
+            echo "- Version and .deb SHA-256 taken from Anthropic's GPG-signed repository index (key fingerprint checked)."
+            echo "- The real package was built with makepkg in a clean Arch container."
+            if [ "$DEPS_CHANGED" = "1" ]; then
+              echo
+              echo "**Upstream dependencies changed.** Check the depends=() line in PKGBUILD before merging."
+            fi
+            if [ -s namcap.txt ]; then
+              echo; echo "<details><summary>namcap output</summary>"; echo; echo '```'; cat namcap.txt; echo '```'; echo "</details>"
+            fi
+          } > body.md
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
+            --title "Update Claude Desktop to $VERSION" --body-file body.md
