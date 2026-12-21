@@ -52,15 +52,40 @@ primary=$(gpg --batch --with-colons --list-keys | awk -F: '$1=="pub"{getline; pr
 [[ $(gpg --batch --with-colons --list-keys | awk -F: '$1=="pub"' | wc -l) -eq 1 ]] \
   || die "key file holds more than one key. Stopping."
 
-# 2. Signed release file
+# 2. Signed release file. apt repositories publish it two ways: InRelease
+# (clear-signed) and Release + Release.gpg (detached signature). Try the
+# first, fall back to the second. Either way the signature must be good and
+# made by the pinned key.
+check_status() { # <status-file>
+  grep -q "^\[GNUPG:\] GOODSIG" "$1" || return 1
+  grep -q "^\[GNUPG:\] BADSIG" "$1" && return 1
+  [[ $(awk '$2=="VALIDSIG"{print $12}' "$1" | tail -n1) == "$FPR" ]]
+}
+verified=0
 fetch "$BASE/dists/stable/InRelease" "$tmp/InRelease"
-gpg --batch --status-fd 3 --output "$tmp/Release" --decrypt "$tmp/InRelease" \
-  3>"$tmp/status" 2>"$tmp/gpg.err" || { cat "$tmp/gpg.err" "$tmp/status" >&2; die "InRelease signature check failed. Stopping."; }
-grep -q "^\[GNUPG:\] GOODSIG" "$tmp/status" || die "InRelease is not correctly signed. Stopping."
-signer=$(awk '$2=="VALIDSIG"{print $NF}' "$tmp/status" | tail -n1)
-echo "$fprs" | grep -qx "$signer" || die "InRelease signed by unexpected key $signer. Stopping."
-[[ $(awk '$2=="VALIDSIG"{print $12}' "$tmp/status" | tail -n1) == "$FPR" ]] \
-  || die "InRelease not signed by Anthropic's key. Stopping."
+if gpg --batch --status-fd 3 --output "$tmp/Release" --decrypt "$tmp/InRelease" \
+     3>"$tmp/status" 2>"$tmp/gpg.err" && check_status "$tmp/status"; then
+  verified=1
+  echo "InRelease: good signature from $FPR"
+else
+  echo "InRelease did not verify with gpg:" >&2
+  grep -E 'BADSIG|ERRSIG|NO_PUBKEY' "$tmp/status" >&2 || cat "$tmp/gpg.err" >&2
+  echo "(InRelease lines ending in spaces/tabs: $(grep -c "[[:blank:]]$" "$tmp/InRelease" || true), CR line endings: $(grep -c $'\r$' "$tmp/InRelease" || true))" >&2
+  rm -f "$tmp/Release"
+  if curl -fsSL --proto "$proto" -o "$tmp/Release" "$BASE/dists/stable/Release" &&
+     curl -fsSL --proto "$proto" -o "$tmp/Release.gpg" "$BASE/dists/stable/Release.gpg"; then
+    if gpg --batch --status-fd 3 --verify "$tmp/Release.gpg" "$tmp/Release" \
+         3>"$tmp/status2" 2>"$tmp/gpg2.err" && check_status "$tmp/status2"; then
+      verified=1
+      echo "Release + Release.gpg: good signature from $FPR"
+    else
+      grep -E 'BADSIG|ERRSIG|NO_PUBKEY' "$tmp/status2" >&2 || cat "$tmp/gpg2.err" >&2
+    fi
+  else
+    echo "(no Release/Release.gpg pair published)" >&2
+  fi
+fi
+(( verified )) || die "no correctly signed release file. Stopping."
 
 # Hash of a file as listed in the SHA256 section of Release
 release_sha() {
