@@ -28,7 +28,7 @@ jobs:
       - name: Install tools
         run: pacman -Syu --noconfirm --needed git github-cli namcap
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 

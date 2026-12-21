@@ -16,8 +16,31 @@ jobs:
     steps:
       - name: Install git
         run: pacman -Syu --noconfirm --needed git
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Run tests
         run: |
           mkdir -p /src && cp -r "$GITHUB_WORKSPACE"/. /src/
           bash /src/tests/run-tests.sh
+
+  # Builds the REAL package from Anthropic's current .deb, to catch upstream
+  # changes (new files under /etc, moved paths, ...). Nothing is committed.
+  real-package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git namcap
+      - uses: actions/checkout@v5
+      - name: Update to Anthropic's newest version and build
+        run: |
+          useradd -m builder
+          chown -R builder: "$GITHUB_WORKSPACE"
+          su builder -c "cd '$GITHUB_WORKSPACE' && env -u GITHUB_OUTPUT ./update.sh && makepkg -f --nodeps --noconfirm"
+      - name: Show what is inside the package
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          pkg=$(ls claude-desktop-arch-*.pkg.tar.*)
+          pacman -Qip "$pkg"
+          pacman -Qlpq "$pkg" | grep -vE '^/usr/lib/claude-desktop/.+/' | head -100
+          if pacman -Qlpq "$pkg" | grep -qvE '^/usr/'; then echo "Files outside /usr!"; exit 1; fi
+          namcap "$pkg" || true

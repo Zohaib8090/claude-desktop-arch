@@ -85,7 +85,7 @@ mkrepo() { # mkrepo <version>
 chown -R builder: "$work"
 
 upd() { # extra env... ; runs update.sh as builder
-  su builder -c "cd $work/pkg && env CLAUDE_TEST=1 CLAUDE_APT_BASE=file://$repo CLAUDE_KEY_URL=file://$work/key.asc CLAUDE_KEY_FPR=$FPR $* ./update.sh"
+  su builder -c "cd $work/pkg && env -u GITHUB_OUTPUT CLAUDE_TEST=1 CLAUDE_APT_BASE=file://$repo CLAUDE_KEY_URL=file://$work/key.asc CLAUDE_KEY_FPR=$FPR $* ./update.sh"
 }
 
 echo "== update.sh"
