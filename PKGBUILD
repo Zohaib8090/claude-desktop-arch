@@ -15,8 +15,8 @@
 
 pkgname=claude-desktop-arch
 _upstream=claude-desktop
-_debver=19.39161.4   # Anthropic's version string, exactly as in their repo
-pkgver=19.39161.4    # same, made safe for pacman (update.sh keeps both in sync)
+_debver=19.39161.7   # Anthropic's version string, exactly as in their repo
+pkgver=19.39161.7    # same, made safe for pacman (update.sh keeps both in sync)
 pkgrel=1
 pkgdesc="(Unofficial) Arch package of Anthropic's Claude Desktop app, repackaged from the official .deb"
 arch=('x86_64' 'aarch64')
@@ -61,10 +61,10 @@ source_x86_64=("${_upstream}_${_debver}_amd64.deb::${_pool}/${_upstream}_${_debv
 source_aarch64=("${_upstream}_${_debver}_arm64.deb::${_pool}/${_upstream}_${_debver}_arm64.deb")
 # Run ./update.sh before building: it re-reads the version and the .deb
 # hashes from Anthropic's GPG-signed repository index and writes them here.
-# (The starting values below match the AUR package for 19.39161.4.)
+# (Current values: 19.39161.7, read by update.sh from Anthropic's signed index on 2026-12-21.)
 sha256sums=('fab699dddb80e4992ac0c98b2c452539e758d024253fcb8827d13ee1b12ea0b4')
-sha256sums_x86_64=('ddd61c133cdafbc7b025a6ef030efe71c2fc99fb78bab394f346dba8a4a686a5')
-sha256sums_aarch64=('fa8e899133d9e52571f5feb9e8982fa92151b600947d5c7e4ee49bb0b1d49cf5')
+sha256sums_x86_64=('e16e367db914e2976f631c686d8faeb0572fc1f78382d10f33526883730c6dba')
+sha256sums_aarch64=('6bc863db5da0664feb3811e27d04a9afe6ae617d3ed7516b092d773bc7d44ac7')
 
 package() {
   # makepkg already unpacked the .deb (an "ar" archive) into $srcdir:
