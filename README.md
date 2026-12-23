@@ -151,6 +151,11 @@ leave user data identical; and that the backup script makes a complete copy.
 
 ## License
 
-The packaging files in this repo (PKGBUILD, scripts, tests, workflows) are
-MIT-licensed; see `LICENSE`. Claude Desktop itself is proprietary software
-owned by Anthropic and is not covered by this license.
+Copyright (c) 2026 Zohaib Baig. Released under the [MIT No-AI License](LICENSE): the MIT terms plus one restriction.
+It covers the packaging files (PKGBUILD, scripts, tests, workflows). You may use, copy, change and share them, but you may
+not train AI models on them or feed them to AI tools.
+Because of that restriction it is not the standard MIT License and not open source by the usual definition.
+
+Versions released before this change stay under their earlier license (MIT).
+
+Claude Desktop itself is proprietary software owned by Anthropic and is not covered by this license.
