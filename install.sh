@@ -116,11 +116,14 @@ EOF
   say "Building claude-desktop-arch $newest (downloads about 200 MB from Anthropic)"
   # When run as "curl ... | bash", our stdin is the pipe, so pacman's
   # questions would get no answer. Read them from the terminal instead.
-  local input=/dev/stdin
-  if [[ ! -t 0 ]] && { : </dev/tty; } 2>/dev/null; then input=/dev/tty; fi
-  # shellcheck disable=SC2086
-  (cd "$work" && makepkg -si --needed ${CLAUDE_ARCH_MAKEPKG_FLAGS:-} <"$input") \
-    || die "build or install failed (see above)."
+  local -a build=(makepkg -si --needed)
+  # shellcheck disable=SC2206
+  build+=(${CLAUDE_ARCH_MAKEPKG_FLAGS:-})
+  if [[ ! -t 0 ]] && { : </dev/tty; } 2>/dev/null; then
+    (cd "$work" && "${build[@]}" </dev/tty) || die "build or install failed (see above)."
+  else
+    (cd "$work" && "${build[@]}") || die "build or install failed (see above)."
+  fi
 
   echo
   say "Done: $(pacman -Q claude-desktop-arch 2>/dev/null || echo 'claude-desktop-arch installed')"
