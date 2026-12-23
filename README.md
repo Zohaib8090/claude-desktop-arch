@@ -12,6 +12,52 @@ official Linux `.deb`**. This repo contains only a recipe (`PKGBUILD`) and a
 few small scripts. It does **not** contain the app, the `.deb`, any binaries,
 or any Anthropic logos or icons.
 
+## Install or update in one command
+
+You need an **Arch-based system** (Arch, Manjaro, EndeavourOS, CachyOS, Garuda,
+Zohara OS ...) on x86_64 or ARM64, an internet connection, and your normal
+user account with `sudo`. Open a terminal and paste:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Zohaib8090/claude-desktop-arch/HEAD/install.sh | bash
+```
+
+That's it. The same command works for all three cases:
+
+- **Fresh install:** it installs Claude Desktop. Open **Claude** from your app
+  menu and sign in.
+- **You already have the AUR / Chaotic-AUR `claude-desktop`:** pacman asks
+  *"Remove claude-desktop? [y/N]"*: type `y`. Your chats, settings and
+  sign-in are kept. To be extra safe, add `-s -- --backup` to make a copy of
+  your Claude data in `~/Documents` first:
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/Zohaib8090/claude-desktop-arch/HEAD/install.sh | bash -s -- --backup
+  ```
+- **Updating later:** run the same command again. If you already have the
+  newest version it says so and does nothing.
+
+It asks for your password (for `sudo`) and to confirm the install. Quit
+Claude Desktop before it finishes, then open it again.
+
+What the command does: it downloads this repo's recipe into a temporary
+folder, checks Anthropic's GPG-signed repository for the newest version,
+downloads the app from **Anthropic's own server** (`downloads.claude.ai`, about
+200 MB), checks its SHA-256, builds the package and installs it with pacman,
+then deletes the temporary folder. Nothing comes from this repo but the
+recipe. You can read [`install.sh`](install.sh) before running it, or run it
+from a copy of the repo instead:
+
+```bash
+git clone https://github.com/Zohaib8090/claude-desktop-arch
+cd claude-desktop-arch
+./install.sh
+```
+
+**Not on Arch?** On Ubuntu or Debian, use Anthropic's official package:
+[Claude Desktop on Linux](https://code.claude.com/docs/en/desktop-linux).
+On Fedora and other distributions there is no Claude Desktop yet; the Claude
+Code command-line tool works there.
+
 ## How the packaging works, in plain words
 
 Anthropic ships Claude Desktop for Ubuntu/Debian as a `.deb` file. Arch can't
@@ -69,7 +115,9 @@ first (including the tray icon). If Cowork's VM images make it too big, use
 `./backup-claude-data.sh --skip-vm` (the app downloads a fresh VM image if
 it's missing).
 
-## Switching from the AUR / Chaotic-AUR package
+## Switching from the AUR / Chaotic-AUR package, step by step
+
+The one command above does all of this for you. If you'd rather do it by hand:
 
 ```bash
 # 1. Quit Claude Desktop completely.
@@ -122,15 +170,19 @@ You can also update by hand at any time with `./update.sh && makepkg -si`.
 | `PKGBUILD` | The recipe `makepkg` follows |
 | `.SRCINFO` | Machine-readable summary of the PKGBUILD |
 | `claude-desktop-launcher.sh` | Installed as `/usr/bin/claude-desktop`; adds Wayland support and reads optional flags from `~/.config/claude-desktop-flags.conf` |
+| `install.sh` | One-command install, switch and update (see the top of this page) |
 | `update.sh` | Finds the newest version and its hashes in Anthropic's signed apt index |
 | `backup-claude-data.sh` | Backs up your Claude data to `~/Documents` |
 | `tests/run-tests.sh` | Offline tests with a fake `.deb` and a fake signed repo |
+| `tests/test-install.sh` | Offline tests for `install.sh` |
 
 ## Tests
 
 ```bash
 docker run --rm --network none -v "$PWD":/src:ro archlinux:base-devel \
   bash /src/tests/run-tests.sh
+docker run --rm --network none -v "$PWD":/src:ro archlinux:base-devel \
+  bash /src/tests/test-install.sh
 ```
 
 They need no network and never touch the real app. They check that

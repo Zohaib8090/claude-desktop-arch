@@ -21,6 +21,10 @@ jobs:
         run: |
           mkdir -p /src && cp -r "$GITHUB_WORKSPACE"/. /src/
           bash /src/tests/run-tests.sh
+      - name: Run install.sh tests
+        run: |
+          rm -rf /src && mkdir -p /src && cp -r "$GITHUB_WORKSPACE"/. /src/
+          bash /src/tests/test-install.sh
 
   # Builds the REAL package from Anthropic's current .deb, to catch upstream
   # changes (new files under /etc, moved paths, ...). Nothing is committed.
@@ -44,3 +48,31 @@ jobs:
           pacman -Qlpq "$pkg" | grep -vE '^/usr/lib/claude-desktop/.+/' | head -100
           if pacman -Qlpq "$pkg" | grep -qvE '^/usr/'; then echo "Files outside /usr!"; exit 1; fi
           namcap "$pkg" || true
+
+  # Runs install.sh for real, as a normal user, like someone pasting the
+  # one-line command on a fresh Arch system: real dependencies, the real app
+  # from Anthropic's server.
+  real-install:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Prepare a fresh Arch user
+        run: |
+          pacman -Syu --noconfirm --needed git
+          useradd -m tester
+          echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
+      - uses: actions/checkout@v5
+      - name: Run install.sh (fresh install)
+        run: |
+          mkdir -p /tmp/r/claude-desktop-arch-HEAD
+          cp -r "$GITHUB_WORKSPACE"/. /tmp/r/claude-desktop-arch-HEAD/
+          rm -rf /tmp/r/claude-desktop-arch-HEAD/.git
+          tar -czf /tmp/recipe.tar.gz -C /tmp/r claude-desktop-arch-HEAD
+          chmod 644 /tmp/recipe.tar.gz
+          su tester -c "env -u GITHUB_OUTPUT CLAUDE_ARCH_TARBALL=file:///tmp/recipe.tar.gz CLAUDE_ARCH_MAKEPKG_FLAGS=--noconfirm bash /tmp/r/claude-desktop-arch-HEAD/install.sh"
+      - name: Check the result
+        run: |
+          pacman -Q claude-desktop-arch
+          test -x /usr/lib/claude-desktop/claude-desktop
+          su tester -c "env -u GITHUB_OUTPUT CLAUDE_ARCH_TARBALL=file:///tmp/recipe.tar.gz bash /tmp/r/claude-desktop-arch-HEAD/install.sh" | tee second.log
+          grep -q "already have the newest version" second.log
