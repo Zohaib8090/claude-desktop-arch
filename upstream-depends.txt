@@ -1,0 +1,16 @@
+kde-cli-tools | kde-runtime | trash-cli | libglib2.0-bin | gvfs
+libatspi2.0-0
+libc6 (>= 2.34)
+libdrm2
+libgbm1
+libgtk-3-0
+libnotify4
+libnss3
+libpipewire-0.3-0
+libsecret-1-0
+libuuid1
+libxcb-dri3-0
+libxtst6
+xdg-desktop-portal
+xdg-desktop-portal-gtk | xdg-desktop-portal-gnome | xdg-desktop-portal-kde
+xdg-utils

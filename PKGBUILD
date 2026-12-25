@@ -15,8 +15,8 @@
 
 pkgname=claude-desktop-arch
 _upstream=claude-desktop
-_debver=19.39161.7   # Anthropic's version string, exactly as in their repo
-pkgver=19.39161.7    # same, made safe for pacman (update.sh keeps both in sync)
+_debver=20.3155.1   # Anthropic's version string, exactly as in their repo
+pkgver=20.3155.1    # same, made safe for pacman (update.sh keeps both in sync)
 pkgrel=1
 pkgdesc="(Unofficial) Arch package of Anthropic's Claude Desktop app, repackaged from the official .deb"
 arch=('x86_64' 'aarch64')
@@ -63,8 +63,8 @@ source_aarch64=("${_upstream}_${_debver}_arm64.deb::${_pool}/${_upstream}_${_deb
 # hashes from Anthropic's GPG-signed repository index and writes them here.
 # (Current values: 19.39161.7, read by update.sh from Anthropic's signed index on 2026-12-21.)
 sha256sums=('fab699dddb80e4992ac0c98b2c452539e758d024253fcb8827d13ee1b12ea0b4')
-sha256sums_x86_64=('e16e367db914e2976f631c686d8faeb0572fc1f78382d10f33526883730c6dba')
-sha256sums_aarch64=('6bc863db5da0664feb3811e27d04a9afe6ae617d3ed7516b092d773bc7d44ac7')
+sha256sums_x86_64=('b4182c37a38a98a48b48e0d578f4a5af97ec6994f9dc590a3487ee0ec4276a82')
+sha256sums_aarch64=('720978eb8ae541f20a95afa235dabae9e5bda75112775bf9db9ff207949ca948')
 
 package() {
   # makepkg already unpacked the .deb (an "ar" archive) into $srcdir:
